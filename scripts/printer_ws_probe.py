@@ -85,10 +85,7 @@ class FrameWriter:
 
     def frame(self, raw: str | bytes) -> None:
         """Print and record a received websocket frame."""
-        if isinstance(raw, bytes):
-            text = raw.decode("utf-8", errors="replace")
-        else:
-            text = raw
+        text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
 
         try:
             data = json.loads(text)
