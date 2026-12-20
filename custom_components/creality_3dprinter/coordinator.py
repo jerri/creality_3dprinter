@@ -12,13 +12,27 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api import CrealityPrinter, CrealityPrinterError
+from .api import (
+    CrealityPrinter,
+    CrealityPrinterConnectionError,
+    CrealityPrinterError,
+)
 from .const import (
     LOGGER,
     UPDATE_INTERVAL_NORMAL,
     UPDATE_INTERVAL_PRINTING,
     PrinterState,
 )
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:  # Home Assistant before 2026.12
+    # Older releases log every update failure at error level; the subclass
+    # only keeps this module working on those versions.
+
+    class UpdateFailedUnreachable(UpdateFailed):
+        """Failure to reach the printer."""
+
 
 type Creality3DPrinterConfigEntry = ConfigEntry[Creality3DPrinterCoordinator]
 
@@ -49,8 +63,13 @@ class Creality3DPrinterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Fetch the latest status from the printer."""
         try:
             data = await self.client.get_status()
+        except CrealityPrinterConnectionError as err:
+            # The printer is usually powered off. UpdateFailedUnreachable makes
+            # the coordinator log this at info level once, instead of an error.
+            self.update_interval = timedelta(seconds=UPDATE_INTERVAL_NORMAL)
+            raise UpdateFailedUnreachable(str(err)) from err
         except CrealityPrinterError as err:
-            # Do not keep polling every 5 seconds while the printer is off.
+            # Unexpected responses are still reported as update failures.
             self.update_interval = timedelta(seconds=UPDATE_INTERVAL_NORMAL)
             raise UpdateFailed(f"Unable to fetch printer data: {err}") from err
 

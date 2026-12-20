@@ -18,9 +18,9 @@ async def async_setup_entry(
     client = CrealityPrinter(entry.data[CONF_HOST], entry.data[CONF_PORT])
     coordinator = Creality3DPrinterCoordinator(hass, entry, client)
 
-    # The printer is usually powered off. A failed first refresh must not
-    # prevent the entry from loading; entities become available automatically
-    # once the printer is reachable again.
+    # The printer is usually powered off. An unreachable printer during the
+    # first refresh must not prevent the entry from loading; entities become
+    # available automatically once the printer is reachable again.
     await coordinator.async_refresh()
 
     entry.runtime_data = coordinator

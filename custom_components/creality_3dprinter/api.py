@@ -22,6 +22,10 @@ class CrealityPrinterError(HomeAssistantError):
     """Error while communicating with the printer."""
 
 
+class CrealityPrinterConnectionError(CrealityPrinterError):
+    """Error while connecting to the printer."""
+
+
 class CrealityPrinter:
     """Interact with the Creality 3D printer websocket API."""
 
@@ -48,7 +52,7 @@ class CrealityPrinter:
                     response = await websocket.recv()
         except (OSError, WebSocketException) as err:
             # Timeouts and refused connections are both OSError subclasses.
-            raise CrealityPrinterError(
+            raise CrealityPrinterConnectionError(
                 f"Unable to connect to printer at {self.host}:{self.port}"
             ) from err
 
